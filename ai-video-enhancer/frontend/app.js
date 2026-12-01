@@ -2,12 +2,56 @@ const sessionId = crypto.randomUUID();
 const headers = () => ({ "X-Session-ID": sessionId });
 const fileInput = document.querySelector("#file-input");
 const dropZone = document.querySelector("#drop-zone");
+const imageInput = document.querySelector("#image-input");
 let activeUpload = null;
 let activeJob = null;
 let activeFile = null;
 let uploadController = null;
 let enhancedObjectUrl = null;
 let originalObjectUrl = null;
+let imageObjectUrl = null;
+
+imageInput.addEventListener("change", () => {
+  document.querySelector("#image-enhance-button").disabled = !imageInput.files[0];
+  document.querySelector("#image-status").textContent = "";
+});
+
+document.querySelector("#image-enhance-button").addEventListener("click", async () => {
+  const file = imageInput.files[0];
+  if (!file) return;
+  const button = document.querySelector("#image-enhance-button");
+  const status = document.querySelector("#image-status");
+  button.disabled = true;
+  status.textContent = "Uploading image...";
+  try {
+    const form = new FormData();
+    form.append("image", file, file.name);
+    status.textContent = "Enhancing image with Real-ESRGAN...";
+    const response = await fetch("/api/image/enhance", {
+      method: "POST",
+      headers: headers(),
+      body: form
+    });
+    if (!response.ok) {
+      const data = await response.json().catch(() => ({}));
+      throw new Error(data.detail || "Image enhancement failed");
+    }
+    if (imageObjectUrl) URL.revokeObjectURL(imageObjectUrl);
+    imageObjectUrl = URL.createObjectURL(await response.blob());
+    const engine = response.headers.get("X-Compute-Engine") || "unknown";
+    document.querySelector("#image-result").src = imageObjectUrl;
+    document.querySelector("#image-result").classList.remove("hidden");
+    const download = document.querySelector("#image-download");
+    download.href = imageObjectUrl;
+    download.download = `enhanced-${file.name}`;
+    download.classList.remove("hidden");
+    status.textContent = `Image enhancement complete (2x, ${engine.toUpperCase()}).`;
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    button.disabled = !imageInput.files[0];
+  }
+});
 
 async function api(path, options = {}) {
   const response = await fetch(path, options);
@@ -100,6 +144,15 @@ function formatBytes(bytes) {
   return `${(bytes/Math.pow(1024,index)).toFixed(index ? 1 : 0)} ${units[index]}`;
 }
 
+function formatDuration(seconds) {
+  const value=Math.max(0,Math.floor(seconds));
+  const hours=Math.floor(value/3600);
+  const minutes=Math.floor((value%3600)/60);
+  const remaining=value%60;
+  return hours ? `${hours}:${String(minutes).padStart(2,"0")}:${String(remaining).padStart(2,"0")}`
+    : `${minutes}:${String(remaining).padStart(2,"0")}`;
+}
+
 async function createObjectUrl(path) {
   const response=await fetch(path,{headers:headers()});
   if (!response.ok) {
@@ -150,6 +203,14 @@ async function pollJob() {
     document.querySelector("#job-bar").value=job.progress;
     document.querySelector("#frame-progress").textContent=
       job.total_frames ? `${job.completed_frames} / ${job.total_frames} frames` : "";
+    const metrics=[];
+    if(job.elapsed_seconds != null) metrics.push(`Elapsed ${formatDuration(job.elapsed_seconds)}`);
+    if(job.average_fps != null) metrics.push(`Average ${job.average_fps.toFixed(2)} FPS`);
+    if(job.current_fps != null) metrics.push(`Current ${job.current_fps.toFixed(2)} FPS`);
+    if(job.remaining_seconds != null) metrics.push(`ETA ${formatDuration(job.remaining_seconds)}`);
+    if(job.compute_engine) metrics.push(`Engine ${job.compute_engine.toUpperCase()}`);
+    if(job.fallback) metrics.push(`Fallback from ${job.fallback.toUpperCase()}`);
+    document.querySelector("#metrics-progress").textContent=metrics.join("  •  ");
     if(job.status==="Completed") await showResult();
     else if(job.status==="Failed") alert(job.error || "Processing failed");
     else if(job.status==="Cancelled") document.querySelector("#stage").textContent="Cancelled";

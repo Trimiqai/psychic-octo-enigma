@@ -1,102 +1,95 @@
-# AI Video Enhancer
+# AI Image and Video Enhancer
 
-A browser-based FastAPI application that enhances videos 2x with the official
-`RealESRGAN_x2plus` model. It does not use Telegram.
+The existing FastAPI/Real-ESRGAN video pipeline is preserved. The app now also
+has a web image endpoint and a Telegram polling bot. Both use the same
+Real-ESRGAN model; videos continue through FFmpeg with audio restoration.
 
-## Replit
+## Prepared runtime and supported platform
 
-```bash
-cd ai-video-enhancer
-python3.12 -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip setuptools wheel
-python -m pip install torch==2.5.1 torchvision==0.20.1 --index-url https://download.pytorch.org/whl/cpu
-python -m pip install -r requirements.txt
-nix-shell -p ffmpeg
-python main.py
-```
+This workspace now contains a prepared **Linux x86_64 CPU** release at
+`dist/linux-x86_64-cpu/ai-video-enhancer-linux-x86_64-cpu.tar.gz`. It bundles
+CPython 3.12.3, pinned Python dependencies, CPU-only PyTorch 2.5.1, the
+Real-ESRGAN model and checksum, and FFmpeg/FFprobe 7.0.2. The archive is a
+local release artifact and is excluded from Git because of its size.
+The installed dependency versions are listed in
+`runtime_bundle/BUNDLE-PACKAGES.txt`; Python and model license texts are
+included in `runtime_bundle/licenses/`.
 
-The `.replit` file starts `python main.py`. Open port 8000 or use the Replit
-web preview.
+The bundle is specifically for x86_64 Linux with glibc. It is not a Windows,
+macOS, Android/Termux, CUDA, MPS, or DirectML bundle. Those targets require
+native builds and hardware/runtime validation; this release makes no support
+claim for them. It does not install drivers or use the host's Python/pip.
 
-## Termux / phone
+FFmpeg is a GPLv3 static build. Its license and upstream build notice are in
+`runtime_bundle/licenses/`. Review the corresponding-source obligations and
+provide the matching source materials before redistributing this bundle.
 
-From the repository directory, run:
+## Launch
 
-```bash
-cd ai-video-enhancer
-bash run.sh
-```
-
-Before the first run, install FFmpeg and Python dependencies in Termux:
-
-```bash
-pkg install python ffmpeg
-python -m venv .venv
-source .venv/bin/activate
-python -m pip install --upgrade pip setuptools wheel
-python -m pip install -r requirements.txt
-```
-
-Then one command starts both the FastAPI backend and the browser frontend:
+Extract the Linux x86_64 CPU archive, enter its `ai-video-enhancer` directory,
+and run:
 
 ```bash
-bash run.sh
+./start.sh
 ```
 
-Open `http://127.0.0.1:8000` on the phone. For another device on the same
-network, use `http://PHONE_IP:8000`.
+On first startup, enter the Telegram Bot API token at the hidden prompt. It is
+stored in `.env` with restrictive file permissions and is not returned by the
+API or logged. The launcher performs offline runtime, native-library, binary,
+and model preflights; it never installs packages. With a valid token and
+network access to Telegram, startup verifies the model and engine before
+starting the bot and web app. The web UI is at `http://127.0.0.1:8000`.
 
-## Configuration
+## Implemented inference paths and limitations
 
-Copy `.env.example` to `.env`. The limits default to `0`, which means no
-application-level byte limit:
+- This prepared release contains CPU-only PyTorch and uses CPU inference.
+- CUDA, Apple MPS, Windows DirectML, Android/Termux, and ONNX are not part of
+  this bundle and have not been validated as release targets.
 
-- `MAX_VIDEO_DURATION=60`
-- `MAX_APP_INPUT_SIZE_MB=0`
-- `MAX_APP_OUTPUT_SIZE_MB=0`
-- `UPLOAD_CHUNK_SIZE_MB=8`
-- `MAX_CONCURRENT_JOBS=1`
-- `DEVICE=auto`
-- `TILE_SIZE=128`
-- `TILE_PAD=10`
-- `CPU_THREADS=2`
-- `PROCESSING_TIMEOUT=1800`
-- `STORAGE_BACKEND=local`
+The source code's other device-selection branches do not imply that this
+CPU-only bundle includes or supports those accelerator runtimes.
 
-Set `MAX_APP_INPUT_SIZE_MB` only for a deliberate infrastructure policy.
-Telegram upload limits are not used.
+## Telegram and web features
 
-## API
+The Telegram bot supports `/start`, image uploads, video uploads, processing
+status, video frame progress/ETA, and result delivery. Telegram cloud Bot API
+limits this integration to 20 MB downloads and 50 MB result uploads. Processing
+jobs use the same job manager and video pipeline as the web app.
+
+The web app supports image enhancement at `POST /api/image/enhance` and its
+existing chunked video upload/enhancement workflow. The video progress/ETA is
+computed from processed frames and elapsed time.
+
+Other API routes:
 
 - `GET /health`
 - `GET /api/status`
-- `POST /api/upload/init`
-- `POST /api/upload/chunk`
-- `POST /api/upload/complete`
+- `POST /api/upload/init`, `/api/upload/chunk`, `/api/upload/complete`
 - `GET /api/upload/{upload_id}/status`
 - `POST /api/enhance`
-- `GET /api/jobs/{job_id}`
+- `GET /api/jobs/{job_id}`, `/api/jobs/{job_id}/result`
 - `POST /api/jobs/{job_id}/cancel`
-- `GET /api/jobs/{job_id}/result`
 - `GET /api/download/{job_id}`
 
-The frontend creates a browser session ID and sends it as `X-Session-ID`.
-Uploads and jobs are scoped to that ID.
+## Current validation
 
-## Processing
+- **PASS:** 10 automated tests under the bundled Python runtime (including CPU
+  fallback, Telegram API handling,
+  model verification, and secure local token storage).
+- **PASS:** the bundled Python runtime imports the application and native
+  dependencies; CPU Real-ESRGAN produced a verified 2x image from the bundled
+  model.
+- **PASS:** the packaged FastAPI image endpoint returned an enhanced 2x image
+  and identified the CPU engine.
+- **PASS:** the bundled FFmpeg and CPU pipeline enhanced a 3-frame video,
+  preserved audio, and reported all frame completions.
+- **PASS:** launcher preflight and packaged assets were verified locally; no
+  dependency installation is performed at launch.
+- **NOT TESTED:** a real Telegram bot token/API session and end-to-end Telegram
+  upload/delivery. A valid token was not available in the secure environment.
+- **NOT TESTED:** Windows, macOS, Android/Termux, CUDA, MPS, or DirectML bundles
+  and hardware inference.
+- **NOT TESTED:** end-to-end application startup with a real Telegram token.
 
-The existing FFprobe, FFmpeg, and Real-ESRGAN pipeline is reused. It validates
-the video, extracts frames, performs sequential FP32 CPU or CUDA inference,
-rebuilds H.264/yuv420p MP4 frames, restores original audio, and verifies 2x
-output resolution.
-
-## Storage and deployment limits
-
-The implementation uses local disk chunk storage. Upload and resumed chunk
-support are implemented, but Replit request, proxy, disk, memory, CPU, and
-process-duration limits remain infrastructure-specific and must be verified on
-the selected Replit plan. The application does not claim unlimited capacity.
-For reliable 1 GB uploads or long-duration jobs, use external S3-compatible
-object storage and a dedicated processing worker. `STORAGE_BACKEND=local` is
-the only storage backend implemented locally.
+The prepared artifact is limited to the Linux x86_64 CPU target; it is not a
+cross-platform release.

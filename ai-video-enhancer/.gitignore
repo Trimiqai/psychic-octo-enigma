@@ -1,7 +1,12 @@
 .venv/
+.env
+.runtime-deps/
+runtime_bundle/
+dist/
 __pycache__/
 .pytest_cache/
 *.py[cod]
 temp/*
 logs/*
 weights/*.pth
+weights/*.pth.sha256

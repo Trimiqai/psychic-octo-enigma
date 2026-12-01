@@ -27,7 +27,7 @@ def enhance_frames(
     for index, frame_path in enumerate(frames, start=1):
         if cancel_event.is_set():
             raise InterruptedError("Processing cancelled")
-        output = engine.enhance_frame(frame_path)
+        output = engine.enhance_frame(frame_path, tile_size)
         destination = output_dir / frame_path.name
         if not cv2.imwrite(str(destination), output):
             raise RuntimeError(f"Failed to write enhanced frame: {destination}")

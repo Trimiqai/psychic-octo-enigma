@@ -12,7 +12,10 @@ def probe_video(path: Path) -> dict:
         "ffprobe", "-v", "error", "-show_format", "-show_streams",
         "-of", "json", str(path),
     ]
-    result = subprocess.run(command, capture_output=True, text=True, check=False)
+    try:
+        result = subprocess.run(command, capture_output=True, text=True, check=False)
+    except FileNotFoundError as exc:
+        raise RuntimeError("FFprobe is required but is not present in the runtime bundle") from exc
     if result.returncode != 0:
         raise ValueError(f"Invalid video file: {result.stderr.strip()}")
     data = json.loads(result.stdout)

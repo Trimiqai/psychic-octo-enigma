@@ -17,6 +17,15 @@
       <h1>Enhance every frame.</h1>
       <p>AI-powered 2x video enhancement with synchronized original audio.</p>
     </section>
+    <section class="card" id="image-card">
+      <h2>Enhance an image</h2>
+      <label for="image-input">Choose PNG, JPEG, WebP or BMP</label>
+      <input id="image-input" type="file" accept=".png,.jpg,.jpeg,.webp,.bmp,image/*">
+      <button id="image-enhance-button" type="button" disabled>Enhance image 2x</button>
+      <p id="image-status" aria-live="polite"></p>
+      <img id="image-result" class="hidden" alt="Enhanced image">
+      <a id="image-download" class="button hidden" download="enhanced-image.png">Download enhanced image</a>
+    </section>
     <section class="card" id="upload-card">
       <div id="drop-zone" class="drop-zone">
         <input id="file-input" type="file" accept=".mp4,.mov,.mkv,.avi,.webm,video/*">
@@ -37,6 +46,7 @@
       <div class="row"><strong id="stage">Preparing</strong><span id="job-percent">0%</span></div>
       <progress id="job-bar" max="100" value="0"></progress>
       <p id="frame-progress"></p>
+      <p id="metrics-progress"></p>
       <button id="cancel-job" class="secondary" type="button">Cancel processing</button>
     </section>
     <section id="settings" class="card">

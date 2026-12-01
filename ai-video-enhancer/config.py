@@ -23,11 +23,8 @@ UPLOAD_CHUNK_SIZE_MB = int(os.getenv("UPLOAD_CHUNK_SIZE_MB", "8"))
 MAX_CONCURRENT_JOBS = int(os.getenv("MAX_CONCURRENT_JOBS", "1"))
 TILE_SIZE = int(os.getenv("TILE_SIZE", "128"))
 TILE_PAD = int(os.getenv("TILE_PAD", "10"))
-CPU_THREADS = int(os.getenv("CPU_THREADS", "2"))
+CPU_THREADS = int(os.getenv("CPU_THREADS", str(min(4, os.cpu_count() or 1))))
 PROCESSING_TIMEOUT = int(os.getenv("PROCESSING_TIMEOUT", "1800"))
 LOCAL_BOT_API_URL = os.getenv("TELEGRAM_LOCAL_API_URL", "")
 STORAGE_BACKEND = os.getenv("STORAGE_BACKEND", "local").lower()
-MODEL_URL = (
-    "https://github.com/xinntao/Real-ESRGAN/releases/download/"
-    "v0.2.1/RealESRGAN_x2plus.pth"
-)
+TELEGRAM_BOT_TOKEN = os.getenv("TELEGRAM_BOT_TOKEN", "")

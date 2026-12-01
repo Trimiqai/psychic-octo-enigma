@@ -4,10 +4,12 @@ python-multipart==0.0.20
 torch==2.5.1
 torchvision==0.20.1
 numpy==1.26.4
-opencv-python-headless==4.10.0.84
+opencv-python==4.10.0.84
 Pillow==10.4.0
 basicsr==1.4.2
 realesrgan==0.3.0
 ffmpeg-python==0.2.0
 python-dotenv==1.0.1
+psutil==6.1.1
+httpx==0.28.1
 pytest==8.3.4
