@@ -18,5 +18,6 @@ MODEL_REGISTRY: dict[str, dict[str, Any]] = {
         "runtime_validation_required": True,
         "source": "https://github.com/xinntao/Real-ESRGAN/releases/tag/v0.2.1",
         "memory_requirements": "Runtime-dependent; tile size controls memory use",
+        "compatibility_validation": "runtime/model_compatibility.validate_pytorch_model",
     },
 }

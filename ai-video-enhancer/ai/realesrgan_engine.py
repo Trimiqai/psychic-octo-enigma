@@ -1,5 +1,6 @@
 import gc
 import logging
+import os
 from pathlib import Path
 import threading
 import sys
@@ -33,6 +34,22 @@ from config import TILE_PAD, TILE_SIZE
 log = logging.getLogger(__name__)
 
 
+def validate_real_esrgan_probe(device: str, probe: object) -> None:
+    if probe is None:
+        raise RuntimeError(f"{device} model validation returned no output")
+    if getattr(probe, "ndim", None) != 3:
+        raise RuntimeError(f"{device} model validation returned invalid output rank")
+    if tuple(getattr(probe, "shape", ())) != (32, 32, 3):
+        raise RuntimeError(f"{device} model validation returned invalid output shape")
+    try:
+        if not np.isfinite(probe).all():
+            raise RuntimeError(f"{device} model validation returned non-finite output")
+    except TypeError as exc:
+        raise RuntimeError(f"{device} model validation returned invalid output values") from exc
+    if getattr(probe, "dtype", None) != np.dtype(np.uint8):
+        raise RuntimeError(f"{device} model validation returned invalid output dtype")
+
+
 class RealESRGANEngine:
     _instance = None
 
@@ -43,6 +60,9 @@ class RealESRGANEngine:
             cls._instance.device = None
             cls._instance.requested_device = None
             cls._instance.fallback_from = None
+            cls._instance.model_loaded = False
+            cls._instance.model_load_verified = False
+            cls._instance.inference_validated = False
             cls._instance._inference_lock = threading.RLock()
         return cls._instance
 
@@ -54,6 +74,9 @@ class RealESRGANEngine:
         if self._upsampler is not None:
             return
 
+        self.model_loaded = False
+        self.model_load_verified = False
+        self.inference_validated = False
         weights = load_packaged_weights()
         if weights.stat().st_size <= 1_000_000:
             raise RuntimeError("RealESRGAN_x2plus weights failed verification")
@@ -82,7 +105,21 @@ class RealESRGANEngine:
     def _initialize_backend(
         self, device: str, weights: Path, tile_size: int | None
     ) -> RealESRGANer:
+        self.model_loaded = False
+        self.model_load_verified = False
+        self.inference_validated = False
+        termux_policy = self._termux_processing_policy()
+        if termux_policy is not None and device != "cpu":
+            raise RuntimeError("Termux ARM64 inference is restricted to CPU")
         configure_torch(device)
+        if termux_policy is not None:
+            torch.set_num_threads(max(1, int(termux_policy["cpu_threads"])))
+            selected_tile_size = min(
+                tile_size or TILE_SIZE,
+                int(termux_policy["tile_size"]),
+            )
+        else:
+            selected_tile_size = tile_size or TILE_SIZE
         model = RRDBNet(
             num_in_ch=3,
             num_out_ch=3,
@@ -95,17 +132,28 @@ class RealESRGANEngine:
             scale=2,
             model_path=str(weights),
             model=model,
-            tile=tile_size or TILE_SIZE,
+            tile=selected_tile_size,
             tile_pad=TILE_PAD,
             pre_pad=10,
             half=False,
             device=self._device_object(device),
         )
+        self.model_loaded = True
+        self.model_load_verified = True
+        self.inference_validated = False
         probe, _ = upsampler.enhance(np.zeros((16, 16, 3), dtype=np.uint8), outscale=2)
-        if probe.shape[:2] != (32, 32):
-            raise RuntimeError(f"{device} model validation returned an invalid output shape")
+        validate_real_esrgan_probe(device, probe)
+        self.inference_validated = True
         del probe
         return upsampler
+
+    @staticmethod
+    def _termux_processing_policy():
+        if os.environ.get("TERMUX_ARM64") != "1":
+            return None
+        from runtime.termux_adapter import get_termux_processing_policy
+
+        return get_termux_processing_policy()
 
     @staticmethod
     def _device_object(device: str):
@@ -123,6 +171,12 @@ class RealESRGANEngine:
 
     def enhance_array(self, image: np.ndarray, tile_size: int | None = None) -> np.ndarray:
         with self._inference_lock:
+            termux_policy = self._termux_processing_policy()
+            if termux_policy is not None:
+                tile_size = min(
+                    tile_size or int(termux_policy["tile_size"]),
+                    int(termux_policy["tile_size"]),
+                )
             if self._upsampler is None:
                 self.load(tile_size)
             upsampler = self._upsampler

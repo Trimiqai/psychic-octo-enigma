@@ -19,24 +19,59 @@ def select_device() -> str:
     if torch is None:
         return "cpu"
     report = detect_device()
+    from runtime.engine_discovery import get_discovery_snapshot
+    try:
+        discovery = get_discovery_snapshot()
+        discovered = {
+            (record.get("name") or "").lower(): record
+            for record in discovery.get("engines", [])
+        }
+    except Exception:
+        discovered = {}
+
+    def provider_available(name: str) -> bool:
+        record = discovered.get(name)
+        return bool(
+            record
+            and record.get("installed")
+            and record.get("available")
+            and record.get("compatible")
+        )
+
     if DEVICE != "auto":
         if DEVICE == "cpu":
             return "cpu"
         if DEVICE == "cuda":
-            available = report["gpu"]["api"] == "CUDA" and _cuda_runs_inference()
+            available = (
+                report["gpu"]["api"] == "CUDA"
+                and provider_available("pytorch cuda")
+                and _cuda_runs_inference()
+            )
         elif DEVICE == "mps":
-            available = report["gpu"]["api"] == "MPS" and _mps_runs_inference()
+            available = (
+                report["gpu"]["api"] == "MPS"
+                and provider_available("pytorch mps")
+                and _mps_runs_inference()
+            )
         else:
             available = report["gpu"]["api"] == "DirectML" and _directml_runs_inference()
         if available:
             return DEVICE
         log.warning("%s requested but unavailable; falling back to CPU", DEVICE.upper())
         return "cpu"
-    if report["gpu"]["api"] == "CUDA" and _cuda_runs_inference():
+    if (
+        report["gpu"]["api"] == "CUDA"
+        and provider_available("pytorch cuda")
+        and _cuda_runs_inference()
+    ):
         return "cuda"
     if report["gpu"]["api"] == "MPS":
         try:
-            if torch.backends.mps.is_available() and _mps_runs_inference():
+            if (
+                provider_available("pytorch mps")
+                and torch.backends.mps.is_available()
+                and _mps_runs_inference()
+            ):
                 return "mps"
         except (AttributeError, RuntimeError):
             pass

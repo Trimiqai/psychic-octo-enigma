@@ -1,0 +1,5 @@
+# Build tools for pinned source-only Termux installs. Install before
+# requirements-termux-pip.txt; do not install Linux platform wheels.
+setuptools==80.9.0
+wheel==0.45.1
+Cython==3.1.3

@@ -1,0 +1,37 @@
+# Termux Android ARM64 CPU installation record.
+#
+# Reproducible install entry point:
+#   ./install-termux-deps.sh
+#
+# This script pins current official Termux AArch64 package versions, enables
+# x11-repo for OpenCV, installs the pinned Python source/universal dependency
+# closure with --no-deps, runs preflight, then performs a genuine x2plus CPU
+# model-load/inference probe. It was not run on an Android device in this
+# implementation session.
+#
+# Current official package-index versions:
+#   main: python 3.14.10-2, python-pip 26.3-1, python-torch 2.15.0,
+#   python-numpy 2.5.5, python-scipy 1.18.1-1, python-pillow 13.0.0,
+#   python-psutil 7.2.2-2, ffmpeg 9.1-3, clang 21.1.8-3,
+#   git 2.56.1-1, make 4.4.1-1
+#   x11: python-torchvision 0.29.2-1, python-opencv-python 95
+#   repository package: x11-repo 8.4-1
+#
+# These are live repository versions, not a frozen apt snapshot. If a pinned
+# package version is no longer available, installation stops instead of
+# silently changing the selected runtime.
+#
+# Pip pins are in requirements-termux-pip.txt; build pins are in
+# requirements-termux-build.txt. Do not run pip install -r directly:
+# Termux numerical packages are pkg-managed, and pip uses --no-deps to avoid
+# pulling BasicSR/Real-ESRGAN training and face-restoration dependencies.
+#
+# The pinned Pydantic v1 path avoids pydantic-core. The production inference
+# import path was checked on Linux with scikit-image, lmdb, numba, facexlib,
+# GFPGAN, TensorBoard and their-only dependencies blocked; that proves only
+# those imports are not needed by this code path on Linux, not on Android.
+#
+# PyTorch/Torchvision, SciPy, NumPy, OpenCV, Pillow, BasicSR, PyYAML and
+# Cython source builds, Python 3.14 runtime behavior, dependency-version
+# interaction, model load, and inference remain unverified on Termux.
+# No manylinux/musllinux wheel is treated as an Android-compatible artifact.

@@ -7,6 +7,14 @@ from pathlib import Path
 from config import ROOT
 
 TOKEN_PATTERN = re.compile(r"^\d+:[A-Za-z0-9_-]+$")
+TOKEN_REQUIRED_MESSAGE = (
+    "Telegram Bot API token is required. Set TELEGRAM_BOT_TOKEN or rerun "
+    "from an interactive terminal."
+)
+TOKEN_INVALID_MESSAGE = (
+    "A valid Telegram Bot API token is required. Set TELEGRAM_BOT_TOKEN or "
+    "enter a valid token at the prompt."
+)
 
 
 def ensure_telegram_token() -> str:
@@ -14,9 +22,12 @@ def ensure_telegram_token() -> str:
 
     token = os.environ.get("TELEGRAM_BOT_TOKEN", config.TELEGRAM_BOT_TOKEN).strip()
     if not token:
-        token = getpass.getpass("Telegram Bot API token (input hidden): ").strip()
+        try:
+            token = getpass.getpass("Telegram Bot API token (input hidden): ").strip()
+        except EOFError:
+            raise RuntimeError(TOKEN_REQUIRED_MESSAGE) from None
     if not TOKEN_PATTERN.fullmatch(token):
-        raise RuntimeError("A valid Telegram Bot API token is required")
+        raise RuntimeError(TOKEN_INVALID_MESSAGE)
 
     env_path = ROOT / ".env"
     if env_path.is_symlink():
