@@ -12,7 +12,7 @@ def extract_frames(input_video: Path, output_dir: Path) -> int:
         "ffmpeg", "-hide_banner", "-loglevel", "error", "-y",
         "-i", str(input_video),
         "-map", "0:v:0",
-        "-vsync", "0",
+        "-fps_mode", "passthrough",
         str(pattern),
     ]
     result = subprocess.run(command, capture_output=True, text=True)

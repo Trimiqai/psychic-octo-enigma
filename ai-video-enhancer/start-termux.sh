@@ -3,6 +3,15 @@ set -euo pipefail
 
 cd "$(dirname "$0")"
 
+BUNDLE_DIR="$PWD/termux-arm64-prebuilt"
+if [[ -d "$BUNDLE_DIR/vendor" && -d "$BUNDLE_DIR/wheels" ]]; then
+    BUNDLE_PYTHONPATH="$BUNDLE_DIR/vendor"
+    for wheel in "$BUNDLE_DIR"/wheels/*.whl; do
+        [[ -f "$wheel" ]] && BUNDLE_PYTHONPATH="$BUNDLE_PYTHONPATH:$wheel"
+    done
+    export PYTHONPATH="$BUNDLE_PYTHONPATH${PYTHONPATH:+:$PYTHONPATH}"
+fi
+
 if ! command -v python3 >/dev/null 2>&1; then
     echo "Error: Termux Python is missing. Run ./install-termux-deps.sh first." >&2
     exit 1

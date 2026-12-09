@@ -267,6 +267,7 @@ def _dependency(
     required: bool = True,
     engine_import: bool = False,
     expected_version: str | None = None,
+    minimum_version: str | None = None,
 ) -> dict[str, Any]:
     return {
         "import_name": import_name,
@@ -277,7 +278,22 @@ def _dependency(
         "required": required,
         "engine_import": engine_import,
         "expected_version": expected_version,
+        "minimum_version": minimum_version,
     }
+
+
+def _version_at_least(actual: str | None, minimum: str) -> bool:
+    if not actual:
+        return False
+    actual_parts = tuple(int(x) for x in re.findall(r"\d+", actual))
+    minimum_parts = tuple(int(x) for x in re.findall(r"\d+", minimum))
+    if not actual_parts or not minimum_parts:
+        return False
+    width = max(len(actual_parts), len(minimum_parts))
+    return (
+        actual_parts + (0,) * (width - len(actual_parts))
+        >= minimum_parts + (0,) * (width - len(minimum_parts))
+    )
 
 
 _TERMUX_PKG_ROUTE = "official Termux AArch64 binary package; device installation untested"
@@ -376,7 +392,7 @@ TERMUX_PYTHON_DEPENDENCIES = {
     "typing-extensions": _dependency(
         "typing_extensions", "typing-extensions", "FastAPI/Pydantic",
         "pip: typing-extensions==4.12.2", "UNVERIFIED",
-        expected_version="4.12.2",
+        expected_version="4.12.2", minimum_version="4.8.0",
     ),
     "uvicorn": _dependency(
         "uvicorn", "uvicorn", "ASGI server",
@@ -596,17 +612,25 @@ def detect_termux_dependencies() -> dict[str, Any]:
         except (ImportError, ModuleNotFoundError, ValueError) as exc:
             import_error = f"{type(exc).__name__}: {exc}"
 
+        imported_module = None
         if spec is not None:
             try:
-                importlib.import_module(module_name)
+                imported_module = importlib.import_module(module_name)
             except Exception as exc:
                 import_error = f"{type(exc).__name__}: {exc}"
             else:
                 import_error = None
+                if version is None:
+                    module_version = getattr(imported_module, "__version__", None)
+                    if isinstance(module_version, str):
+                        version = module_version
 
         expected_version = definition["expected_version"]
+        minimum_version = definition.get("minimum_version")
         version_error = (
-            expected_version is not None and version != expected_version
+            not _version_at_least(version, minimum_version)
+            if minimum_version is not None
+            else expected_version is not None and version != expected_version
         )
         dependencies[package_name] = {
             "available": (
