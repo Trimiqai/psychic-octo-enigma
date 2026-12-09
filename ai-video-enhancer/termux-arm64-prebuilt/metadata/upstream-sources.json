@@ -1,0 +1,73 @@
+{
+  "BasicSR": {
+    "version": "1.4.2",
+    "source_url": "https://codeload.github.com/xinntao/BasicSR/tar.gz/refs/tags/v1.4.2",
+    "archive_sha256": "39296f695e3d52bf38da3d22e85d1c1d02982ce0a96203da7954f57e41299f5b",
+    "license": "metadata/licenses/BasicSR-LICENSE.txt",
+    "files": {
+      "basicsr/utils/registry.py": "https://raw.githubusercontent.com/xinntao/BasicSR/v1.4.2/basicsr/utils/registry.py",
+      "basicsr/utils/download_util.py": "https://raw.githubusercontent.com/xinntao/BasicSR/v1.4.2/basicsr/utils/download_util.py",
+      "basicsr/utils/misc.py": "https://raw.githubusercontent.com/xinntao/BasicSR/v1.4.2/basicsr/utils/misc.py",
+      "basicsr/utils/dist_util.py": "https://raw.githubusercontent.com/xinntao/BasicSR/v1.4.2/basicsr/utils/dist_util.py",
+      "basicsr/archs/rrdbnet_arch.py": "https://raw.githubusercontent.com/xinntao/BasicSR/v1.4.2/basicsr/archs/rrdbnet_arch.py"
+    },
+    "file_sha256": {
+      "vendor/basicsr/utils/registry.py": "6b4705b017fe4589d29603592defa6bf58c70c8936666d9c82de8485b2e4d0b5",
+      "vendor/basicsr/utils/download_util.py": "33603ebb8cf18348e0830514633e336a3bf4749a144a86472059f7f0b83b2b50",
+      "vendor/basicsr/utils/misc.py": "6ec1919367ff0812218b74018671d445cb4ec5aacc5bf583cc2ad7abe3c6ad01",
+      "vendor/basicsr/utils/dist_util.py": "e6a6d7fced5146ff2e1f16cb0ce1c922171fe7e8b28c011178695ebed4f477b8",
+      "vendor/basicsr/archs/rrdbnet_arch.py": "6aa8eb3f77e918b90eeff4ebfaf8745abe0c40eb8fcc03abbc1928693d70ab58",
+      "upstream:basicsr/archs/arch_util.py": "45b322b874057c4bff382cc8f1b64554857b9aa4e0c47e73fe67e4afc0b28ac1"
+    },
+    "compatibility_files": {
+      "vendor/basicsr/__init__.py": "Locally authored minimal package initializer",
+      "vendor/basicsr/archs/__init__.py": "Locally authored minimal architecture initializer",
+      "vendor/basicsr/utils/__init__.py": "Locally authored minimal utilities initializer",
+      "vendor/basicsr/archs/arch_util.py": {
+        "status": "Locally authored inference-only subset",
+        "derived_from": "https://raw.githubusercontent.com/xinntao/BasicSR/v1.4.2/basicsr/archs/arch_util.py",
+        "upstream_archive_sha256": "39296f695e3d52bf38da3d22e85d1c1d02982ce0a96203da7954f57e41299f5b",
+        "upstream_file_sha256": "45b322b874057c4bff382cc8f1b64554857b9aa4e0c47e73fe67e4afc0b28ac1",
+        "local_sha256": "41051dbe13cceda6764d55adcf9716470cc53f952534594162509933c28c8216"
+      }
+    }
+  },
+  "Real-ESRGAN": {
+    "version": "0.3.0",
+    "source_url": "https://codeload.github.com/xinntao/Real-ESRGAN/tar.gz/refs/tags/v0.3.0",
+    "archive_sha256": "4fbaa9470fc2e2bffa2f6b0e9b7304b3102d7b4d0c4b9dc3a7ff3d237499fed1",
+    "license": "metadata/licenses/Real-ESRGAN-LICENSE.txt",
+    "files": {
+      "realesrgan/utils.py": "https://raw.githubusercontent.com/xinntao/Real-ESRGAN/v0.3.0/realesrgan/utils.py"
+    },
+    "file_sha256": {
+      "vendor/realesrgan/utils.py": "185df0ef68f96891bdbb99280aac5b8b62fd4e4baac74bad37f53cf408668db1"
+    },
+    "compatibility_files": {
+      "vendor/realesrgan/__init__.py": "Locally authored minimal initializer exposing the exact upstream RealESRGANer"
+    }
+  },
+  "HTTPcore": {
+    "version": "1.0.7",
+    "source_wheel": "wheels/httpcore-1.0.7-py3-none-any.whl",
+    "source_wheel_url": "https://files.pythonhosted.org/packages/87/f5/72347bc88306acb359581ac4d52f23c0ef445b57157adedb9aee0cd689d2/httpcore-1.0.7-py3-none-any.whl",
+    "source_wheel_sha256": "a3fff8f43dc260d5bd363d9f9cf1830fa3a458b332856f34282de498ed420edd",
+    "upstream_source_url": "https://raw.githubusercontent.com/encode/httpcore/1.0.7/httpcore/__init__.py",
+    "upstream_fix_reference": "https://github.com/encode/httpcore/pull/1005",
+    "vendored_package": "vendor/httpcore/",
+    "patched_file": "vendor/httpcore/__init__.py",
+    "patched_file_sha256": "d0cb4637f032d7341f8a1873dd9ec5487f73ec61cd789bfe70b34ae724cd89c9",
+    "patch": {
+      "original": "if not __name.startswith(\"__\"):",
+      "upstream_compatibility_fix": "if not __name.startswith((\"__\", \"SOCKET_OPTION\")):"
+    },
+    "notes": "All HTTPcore source files were extracted unchanged from the exact bundled wheel except __init__.py, which carries the single upstream PR #1005 compatibility condition. SOCKET_OPTION remains in __all__ and accessible."
+  },
+  "PyYAML": {
+    "version": "6.0.2",
+    "source_url": "https://codeload.github.com/yaml/pyyaml/tar.gz/refs/tags/6.0.2",
+    "archive_sha256": "9377c381ac3fccad8df73d96b5139ef8b1a2c57a0d913e95ab0a2275d66b5caa",
+    "license": "metadata/licenses/PyYAML-LICENSE.txt",
+    "vendored_directory": "vendor/yaml/"
+  }
+}
